@@ -313,6 +313,9 @@
           <p class="text-sm font-semibold text-espresso-700/70">
             Enter the M-Pesa number that will receive the payment prompt.
           </p>
+          <p class="mt-4 rounded-2xl bg-latte/40 px-4 py-3 text-xs font-semibold leading-relaxed text-espresso-800 ring-1 ring-caramel-400/15">
+            <span class="font-extrabold">Demo mode:</span> No real payment or M-Pesa PIN is required. This simulates a realistic STK Push confirmation.
+          </p>
           <label class="mt-4 block">
             <span class="mb-1.5 block text-xs font-extrabold uppercase tracking-wide text-espresso-700/55">Phone number</span>
             <input
@@ -327,7 +330,7 @@
           <button
             type="button"
             id="pay-submit-btn"
-            class="mt-auto pt-5 flex w-full items-center justify-center gap-2 rounded-full bg-caramel-600 py-3.5 text-sm font-extrabold text-cream-50 transition hover:bg-caramel-700 disabled:cursor-not-allowed disabled:opacity-60"
+            class="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-caramel-600 py-3 text-sm font-extrabold text-cream-50 transition hover:bg-caramel-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Send prompt
           </button>
@@ -340,7 +343,7 @@
           </span>
           <p class="mt-4 font-display text-xl font-semibold text-espresso-900">Waiting for payment</p>
           <p id="pay-waiting-message" class="mt-2 text-sm font-semibold text-espresso-700/65">
-            Check your phone and enter your M-Pesa PIN to confirm.
+            Simulating M-Pesa STK Push confirmation — this takes a few seconds.
           </p>
         </div>
 
@@ -400,9 +403,9 @@
     const payPhoneError = document.getElementById('pay-phone-error');
     const paySubmitBtn = document.getElementById('pay-submit-btn');
     const payRetryBtn = document.getElementById('pay-retry-btn');
-    const loyaltyBalance = {{ loyalty_points|default:0 }};
+    const loyaltyBalance = Number("{{ loyalty_points|default:0 }}") || 0;
     const REDEEM_RATE = 2; // points per KSh
-    const isDineIn = {{ table_code|yesno:"true,false" }};
+    const isDineIn = "{{ table_code|yesno:'true,false' }}" === 'true';
 
     const steps = {
       phone: document.getElementById('pay-step-phone'),
@@ -417,24 +420,20 @@
     let closingLocked = false;
     window.__kahawaCartDiscount = 0;
 
-    function money(n) {
-      return Math.round(Number(n) || 0).toLocaleString('en-KE');
-    }
-
     function csrfToken() {
-      return form.querySelector('[name=csrfmiddlewaretoken]').value;
+      return form?.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
     }
 
     function selectedOrderType() {
       if (isDineIn) return 'DINE_IN';
-      const el = form.querySelector('input[name="order_type"]:checked');
+      const el = form?.querySelector('input[name="order_type"]:checked');
       return el ? el.value : 'PICKUP';
     }
 
     function maxRedeemPoints(subtotal) {
       if (!loyaltyBalance || loyaltyBalance < 20) return 0;
       const maxDiscount = Math.floor(subtotal * 0.5);
-      let maxByValue = maxDiscount * REDEEM_RATE;
+      const maxByValue = maxDiscount * REDEEM_RATE;
       let usable = Math.min(loyaltyBalance, maxByValue);
       usable = Math.floor(usable / REDEEM_RATE) * REDEEM_RATE;
       return Math.max(0, usable);
@@ -450,7 +449,6 @@
       }
       if (redeemInput) redeemInput.value = String(points);
       const pointsDiscount = Math.floor(points / REDEEM_RATE);
-      // Gift card amount is applied server-side; UI only shows points estimate
       window.__kahawaCartDiscount = pointsDiscount;
       const hint = document.getElementById('redeem-points-hint');
       if (hint && toggle && !toggle.disabled) {
@@ -462,21 +460,25 @@
     }
 
     function showFormError(msg) {
+      if (!formError) return;
       formError.textContent = msg;
       formError.classList.remove('hidden');
     }
 
     function clearFormError() {
+      if (!formError) return;
       formError.classList.add('hidden');
       formError.textContent = '';
     }
 
     function showPhoneError(msg) {
+      if (!payPhoneError) return;
       payPhoneError.textContent = msg;
       payPhoneError.classList.remove('hidden');
     }
 
     function clearPhoneError() {
+      if (!payPhoneError) return;
       payPhoneError.classList.add('hidden');
       payPhoneError.textContent = '';
     }
@@ -494,11 +496,14 @@
     }
 
     function openPayModal() {
+      if (!payModal) return;
       setStep('phone');
       clearPhoneError();
+      if (paySubmitBtn) paySubmitBtn.disabled = false;
+      if (payRetryBtn) payRetryBtn.disabled = false;
       const waitMsg = document.getElementById('pay-waiting-message');
       if (waitMsg) {
-        waitMsg.textContent = 'Check your phone and enter your M-Pesa PIN to confirm.';
+        waitMsg.textContent = 'Simulating M-Pesa STK Push confirmation — this takes a few seconds.';
       }
       payModal.classList.remove('hidden');
       payModal.setAttribute('aria-hidden', 'false');
@@ -508,7 +513,7 @@
     }
 
     function closePayModal() {
-      if (closingLocked) return;
+      if (closingLocked || !payModal) return;
       stopPolling();
       payModal.classList.add('hidden');
       payModal.setAttribute('aria-hidden', 'true');
@@ -560,19 +565,19 @@
         syncPayButton();
         return false;
       }
-      const name = document.getElementById('customer_name').value.trim();
+      const name = document.getElementById('customer_name')?.value.trim() || '';
       if (!name) {
         showFormError('Please enter your name.');
         syncPayButton();
         return false;
       }
       if (selectedOrderType() === 'DELIVERY') {
-        if (!document.getElementById('delivery_location').value.trim()) {
+        if (!document.getElementById('delivery_location')?.value.trim()) {
           showFormError('Please enter your delivery address / building name.');
           syncPayButton();
           return false;
         }
-        if (!document.getElementById('delivery_confirmed').checked) {
+        if (!document.getElementById('delivery_confirmed')?.checked) {
           showFormError('Please confirm your delivery location is within 1 km.');
           syncPayButton();
           return false;
@@ -585,9 +590,9 @@
       const formPhone = (document.getElementById('customer_phone')?.value || '').trim();
       return {
         cart: Object.values(window.KahawaCart.get()),
-        customer_name: document.getElementById('customer_name').value.trim(),
+        customer_name: document.getElementById('customer_name')?.value.trim() || '',
         phone: phone != null && phone !== '' ? phone : formPhone,
-        email: document.getElementById('email').value.trim(),
+        email: document.getElementById('email')?.value.trim() || '',
         order_type: selectedOrderType(),
         table_code: document.getElementById('table_code')?.value || '',
         delivery_location: document.getElementById('delivery_location')?.value.trim() || '',
@@ -600,7 +605,7 @@
 
     async function startPayment(phone, isRetry) {
       clearPhoneError();
-      paySubmitBtn.disabled = true;
+      if (paySubmitBtn) paySubmitBtn.disabled = true;
       if (payRetryBtn) payRetryBtn.disabled = true;
       setStep('waiting');
 
@@ -624,7 +629,7 @@
           setStep(isRetry ? 'failed' : 'phone');
           const msg = data.error || 'Could not start payment.';
           if (!isRetry) showPhoneError(msg);
-          paySubmitBtn.disabled = false;
+          if (paySubmitBtn) paySubmitBtn.disabled = false;
           if (payRetryBtn) payRetryBtn.disabled = false;
           closingLocked = false;
           return;
@@ -645,7 +650,7 @@
       } catch (_) {
         setStep(isRetry ? 'failed' : 'phone');
         if (!isRetry) showPhoneError('Network error. Please try again.');
-        paySubmitBtn.disabled = false;
+        if (paySubmitBtn) paySubmitBtn.disabled = false;
         if (payRetryBtn) payRetryBtn.disabled = false;
         closingLocked = false;
       }
@@ -653,7 +658,7 @@
 
     function beginPolling(orderCode) {
       stopPolling();
-      const statusUrl = `{% url "kahawa:payment_status" order_code="__CODE__" %}`.replace('__CODE__', encodeURIComponent(orderCode));
+      const statusUrl = '{% url "kahawa:payment_status" order_code="__CODE__" %}'.replace('__CODE__', encodeURIComponent(orderCode));
 
       pollTimer = setInterval(async () => {
         try {
@@ -669,7 +674,7 @@
           } else if (data.payment_status === 'FAILED') {
             stopPolling();
             closingLocked = false;
-            paySubmitBtn.disabled = false;
+            if (paySubmitBtn) paySubmitBtn.disabled = false;
             if (payRetryBtn) payRetryBtn.disabled = false;
             setStep('failed');
           }
@@ -762,7 +767,7 @@
       if (e.key === 'Escape') closePayModal();
     });
 
-    form.querySelectorAll('input[name="order_type"]').forEach((el) => {
+    form?.querySelectorAll('input[name="order_type"]').forEach((el) => {
       el.addEventListener('change', toggleOrderType);
     });
 

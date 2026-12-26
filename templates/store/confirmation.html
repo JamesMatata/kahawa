@@ -69,14 +69,16 @@
     </ul>
 
     <div class="mt-8 flex flex-wrap justify-center gap-3">
-      <a href="{% url 'kahawa:order_receipt' order.order_code %}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full bg-espresso-800 px-6 py-3 text-sm font-extrabold text-cream-50 hover:bg-espresso-900">
-        <i data-lucide="printer" class="h-4 w-4"></i>
-        Print receipt
-      </a>
-      <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-extrabold text-white hover:brightness-95">
-        <i data-lucide="message-circle" class="h-4 w-4"></i>
-        WhatsApp receipt
-      </a>
+      {% if order.payment_status == 'PAID' %}
+        <a href="{% url 'kahawa:order_receipt' order.order_code %}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full bg-espresso-800 px-6 py-3 text-sm font-extrabold text-cream-50 hover:bg-espresso-900">
+          <i data-lucide="printer" class="h-4 w-4"></i>
+          Print receipt
+        </a>
+        <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-extrabold text-white hover:brightness-95">
+          <i data-lucide="message-circle" class="h-4 w-4"></i>
+          WhatsApp receipt
+        </a>
+      {% endif %}
       <a href="{% url 'kahawa:track_order' %}?code={{ order.order_code }}" class="inline-flex items-center gap-2 rounded-full bg-espresso-800 px-6 py-3 text-sm font-extrabold text-cream-50 hover:bg-espresso-900">
         Track Order
       </a>

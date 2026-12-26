@@ -60,6 +60,9 @@ PRODUCTS = [
             '?auto=format&fit=crop&w=1200&q=80'
         ),
         'is_featured': False,
+        'allow_size': True,
+        'allow_milk': False,
+        'allow_extra_shot': False,
     },
     {
         'category_slug': 'hot-brews',
@@ -74,6 +77,9 @@ PRODUCTS = [
             '?auto=format&fit=crop&w=1200&q=80'
         ),
         'is_featured': True,
+        'allow_size': True,
+        'allow_milk': True,
+        'allow_extra_shot': True,
     },
     {
         'category_slug': 'hot-brews',
@@ -87,6 +93,9 @@ PRODUCTS = [
             '?auto=format&fit=crop&w=1200&q=80'
         ),
         'is_featured': False,
+        'allow_size': False,
+        'allow_milk': False,
+        'allow_extra_shot': True,
     },
     {
         'category_slug': 'hot-brews',
@@ -100,6 +109,9 @@ PRODUCTS = [
             '?auto=format&fit=crop&w=1200&q=80'
         ),
         'is_featured': True,
+        'allow_size': True,
+        'allow_milk': True,
+        'allow_extra_shot': True,
     },
     # Cold
     {
@@ -114,6 +126,9 @@ PRODUCTS = [
             '?auto=format&fit=crop&w=1200&q=80'
         ),
         'is_featured': True,
+        'allow_size': True,
+        'allow_milk': False,
+        'allow_extra_shot': True,
     },
     {
         'category_slug': 'iced-brews',
@@ -127,6 +142,9 @@ PRODUCTS = [
             '?auto=format&fit=crop&w=1200&q=80'
         ),
         'is_featured': False,
+        'allow_size': True,
+        'allow_milk': True,
+        'allow_extra_shot': True,
     },
     {
         'category_slug': 'iced-brews',
@@ -140,6 +158,9 @@ PRODUCTS = [
             '?auto=format&fit=crop&w=1200&q=80'
         ),
         'is_featured': False,
+        'allow_size': True,
+        'allow_milk': False,
+        'allow_extra_shot': True,
     },
     # Pastries
     {
@@ -225,7 +246,6 @@ SAMPLE_ORDERS = [
                 'quantity': 2,
                 'customization': {
                     'size': 'Regular',
-                    'milk': 'Dairy',
                     'extra_shot': False,
                 },
                 'unit_extra': Decimal('0.00'),
@@ -369,21 +389,9 @@ class Command(BaseCommand):
                     'image_url': data['image_url'],
                     'is_featured': data['is_featured'],
                     'is_available': True,
-                    'allow_size': data['category_slug'] in (
-                        'hot-brews',
-                        'iced-brews',
-                        'teas',
-                    ),
-                    'allow_milk': data['category_slug'] in (
-                        'hot-brews',
-                        'iced-brews',
-                        'teas',
-                    ),
-                    'allow_extra_shot': data['category_slug'] in (
-                        'hot-brews',
-                        'iced-brews',
-                        'teas',
-                    ),
+                    'allow_size': data.get('allow_size', False),
+                    'allow_milk': data.get('allow_milk', False),
+                    'allow_extra_shot': data.get('allow_extra_shot', False),
                 },
             )
             by_name[product.name] = product

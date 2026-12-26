@@ -266,13 +266,21 @@ def _order_summary_dict(order: Order) -> dict:
 
 @require_GET
 def order_receipt(request, order_code):
-    """Printable customer slip. Reprint by opening the same link."""
+    """Printable customer slip. Only available after successful payment."""
+    from django.contrib import messages
     from .receipts import receipt_context
 
     order = get_object_or_404(
         Order.objects.select_related('table', 'created_by').prefetch_related('items'),
         order_code__iexact=order_code,
     )
+    if order.payment_status != Order.PaymentStatus.PAID:
+        messages.warning(
+            request,
+            'Receipt is only available after payment is confirmed.',
+        )
+        return redirect('kahawa:order_confirmation', order_code=order.order_code)
+
     return render(
         request,
         'store/receipt.html',
@@ -1222,6 +1230,7 @@ def _start_gift_stk(gift, phone: str) -> dict:
         ]
     )
     cache.set(f'kahawa_gift_start:{gift.code}', time.time(), timeout=600)
+    cache.delete(f'kahawa_gift_outcome:{gift.code}')
     return {
         'ok': True,
         'checkout_request_id': result['checkout_request_id'],
@@ -1397,10 +1406,18 @@ def gift_card_status(request, code):
         is_mock = str(gift.mpesa_checkout_request_id or '').startswith('ws_')
 
         if is_mock or not mpesa_service.is_live():
-            if elapsed >= MOCK_PAYMENT_WAIT_SECONDS and elapsed < timeout:
-                _mark_gift_paid(gift, gift.PaymentMethod.MPESA)
-            elif elapsed >= timeout:
+            if elapsed >= timeout:
+                cache.set(f'kahawa_gift_outcome:{gift.code}', 'FAILED', timeout=600)
                 _mark_gift_unpaid(gift, failed=True)
+            elif elapsed >= MOCK_PAYMENT_WAIT_SECONDS:
+                outcome = cache.get(f'kahawa_gift_outcome:{gift.code}')
+                if outcome is None:
+                    outcome = 'PAID' if random.random() < 0.75 else 'FAILED'
+                    cache.set(f'kahawa_gift_outcome:{gift.code}', outcome, timeout=600)
+                if outcome == 'PAID':
+                    _mark_gift_paid(gift, gift.PaymentMethod.MPESA)
+                else:
+                    _mark_gift_unpaid(gift, failed=True)
         elif elapsed >= timeout:
             _mark_gift_unpaid(gift, failed=True)
 
